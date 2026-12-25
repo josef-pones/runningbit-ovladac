@@ -177,11 +177,24 @@ connectBtn.addEventListener("click", async () => {
 
 const encoder = new TextEncoder();
 
-function send(code) {
-  logEl.textContent = code + "#" + (rxChar ? "" : "  (nepřipojeno)");
-  if (!rxChar) return;
+// Recent commands with the time since the previous one, to see what really went out.
+const cmdHistory = [];
+let lastSentAt = 0;
+
+function logCommand(text) {
+  const now = performance.now();
+  const gap = lastSentAt ? ((now - lastSentAt) / 1000).toFixed(1) + " s" : "";
+  lastSentAt = now;
+  cmdHistory.unshift(text + (gap ? "  (+" + gap + ")" : ""));
+  cmdHistory.length = Math.min(cmdHistory.length, 8);
+  logEl.textContent = cmdHistory.join("\n");
+}
+
+function send(code, isRepeat) {
+  if (!rxChar) { logCommand(code + "#  (nepřipojeno)"); return; }
   // Drop repeated commands if the link falls behind, so the robot does not keep moving.
-  if (pending > 3) return;
+  if (pending > 3 || (isRepeat && pending > 0)) return;
+  if (!isRepeat) logCommand(code + "#");
   const data = encoder.encode(code + "#");
   pending++;
   writeChain = writeChain
@@ -212,53 +225,94 @@ document.addEventListener("visibilitychange", () => {
 
 // ---------- Buttons ----------
 
+// Presses are tracked with touch events on phones. Calling preventDefault on
+// touchstart stops Chrome on Android from turning a long press into a context
+// menu or text selection, which would cancel the press while the finger is
+// still down (and stop the robot). Mouse events cover computers.
+function onPress(el, down, up) {
+  const touches = new Set();
+  el.addEventListener("touchstart", (e) => {
+    e.preventDefault();
+    for (const t of e.changedTouches) {
+      if (!touches.size) down();
+      touches.add(t.identifier);
+    }
+  }, { passive: false });
+  const touchEnd = (e) => {
+    e.preventDefault();
+    for (const t of e.changedTouches) {
+      if (touches.delete(t.identifier) && !touches.size) up();
+    }
+  };
+  el.addEventListener("touchend", touchEnd, { passive: false });
+  el.addEventListener("touchcancel", touchEnd, { passive: false });
+
+  let mouseDown = false;
+  el.addEventListener("mousedown", (e) => {
+    if (e.button !== 0) return;
+    mouseDown = true;
+    down();
+  });
+  const mouseUp = () => { if (mouseDown) { mouseDown = false; up(); } };
+  el.addEventListener("mouseup", mouseUp);
+  el.addEventListener("mouseleave", mouseUp);
+}
+
 // Press-and-hold driving: send direction on press, "0" (stop) on release.
-const heldDrive = []; // stack of {id, code, el}
+// While held, the direction is repeated so a lost command cannot leave the robot standing.
+const DRIVE_REPEAT_MS = 300;
+const heldDrive = []; // stack of {code, el}
+let driveTimer = null;
+
+function currentDrive() {
+  return heldDrive.length ? heldDrive[heldDrive.length - 1].code : null;
+}
+
+function refreshDriveTimer() {
+  if (driveTimer) { clearInterval(driveTimer); driveTimer = null; }
+  if (heldDrive.length) {
+    driveTimer = setInterval(() => {
+      const c = currentDrive();
+      if (c) send(c, true);
+    }, DRIVE_REPEAT_MS);
+  }
+}
 
 function stopDriving() {
   while (heldDrive.length) heldDrive.pop().el.classList.remove("active");
+  refreshDriveTimer();
   send("0");
 }
 
 function bindDrive(el) {
   const code = el.dataset.drive;
-  el.addEventListener("pointerdown", (e) => {
-    e.preventDefault();
-    el.setPointerCapture(e.pointerId);
-    heldDrive.push({ id: e.pointerId, code, el });
+  onPress(el, () => {
+    heldDrive.push({ code, el });
     el.classList.add("active");
     send(code);
-  });
-  const release = (e) => {
-    const i = heldDrive.findIndex((h) => h.id === e.pointerId);
+    refreshDriveTimer();
+  }, () => {
+    const i = heldDrive.findIndex((h) => h.el === el);
     if (i < 0) return;
     heldDrive.splice(i, 1);
     el.classList.remove("active");
-    if (heldDrive.length) send(heldDrive[heldDrive.length - 1].code);
-    else send("0");
-  };
-  el.addEventListener("pointerup", release);
-  el.addEventListener("pointercancel", release);
-  el.addEventListener("lostpointercapture", release);
+    const c = currentDrive();
+    send(c || "0");
+    refreshDriveTimer();
+  });
 }
 
 // Tap buttons: send once. Hold buttons: repeat while pressed.
 function bindTap(el, code, hold) {
   let timer = null;
-  el.addEventListener("pointerdown", (e) => {
-    e.preventDefault();
-    el.setPointerCapture(e.pointerId);
+  onPress(el, () => {
     el.classList.add("active");
     send(code);
     if (hold) timer = setInterval(() => send(code), HOLD_REPEAT_MS);
-  });
-  const end = () => {
+  }, () => {
     el.classList.remove("active");
     if (timer) { clearInterval(timer); timer = null; }
-  };
-  el.addEventListener("pointerup", end);
-  el.addEventListener("pointercancel", end);
-  el.addEventListener("lostpointercapture", end);
+  });
 }
 
 function makeButton(parent, cls, html, code, hold) {

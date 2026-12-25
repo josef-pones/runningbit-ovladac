@@ -178,6 +178,7 @@
   .piano + .piano { margin-top: 6px; }
 
   #log {
+    white-space: pre-line;
     font: 12px ui-monospace, Consolas, monospace;
     color: var(--muted);
     min-height: 1.4em;
@@ -195,7 +196,7 @@
 </head>
 <body>
 <header>
-  <h1>Running:bit</h1>
+  <h1>Running:bit <small style="font-weight:400;color:var(--muted);font-size:12px">v2</small></h1>
   <select id="robot" aria-label="Robot"></select>
   <button id="connect">Připojit</button>
   <span id="status">Nepřipojeno</span>
@@ -244,7 +245,7 @@
   </section>
 
   <section class="card">
-    <h2>Poslední příkaz</h2>
+    <h2>Odeslané příkazy</h2>
     <div id="log">–</div>
   </section>
 </main>
