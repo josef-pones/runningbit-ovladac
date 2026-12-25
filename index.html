@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#1d2330">
+<title>Running:bit ovladač</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root {
+    --bg: #1d2330;
+    --panel: #272f40;
+    --panel-2: #323c52;
+    --text: #f2f4f8;
+    --muted: #9aa5bb;
+    --accent: #f0a30a;
+    --accent-ink: #1d2330;
+    --ok: #3ccf7a;
+    --bad: #ff6b6b;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  button {
+    font: inherit;
+    color: inherit;
+    border: 0;
+    cursor: pointer;
+    touch-action: none;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    background: var(--panel);
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+  header h1 { font-size: 18px; margin: 0 6px 0 0; white-space: nowrap; }
+  select {
+    font: inherit;
+    color: var(--text);
+    background: var(--panel-2);
+    border: 0;
+    border-radius: 10px;
+    padding: 8px 10px;
+    flex: 1 1 160px;
+    min-width: 0;
+  }
+  #connect {
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-weight: 700;
+    padding: 9px 16px;
+    border-radius: 10px;
+    touch-action: manipulation;
+  }
+  #connect.connected { background: var(--panel-2); color: var(--text); }
+  #status { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 14px; }
+  #status::before {
+    content: "";
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--bad);
+  }
+  #status.on::before { background: var(--ok); }
+  #status.busy::before { background: var(--accent); }
+
+  main {
+    display: grid;
+    gap: 12px;
+    padding: 12px;
+    grid-template-columns: 1fr;
+  }
+  @media (min-width: 720px) {
+    main { grid-template-columns: minmax(260px, 1fr) 1fr; }
+    #drive-card { grid-row: span 2; }
+  }
+  .card {
+    background: var(--panel);
+    border-radius: var(--radius);
+    padding: 12px;
+  }
+  .card h2 {
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--muted);
+    margin: 0 0 10px;
+  }
+  .note { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+
+  /* Driving pad */
+  .pad {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    gap: 10px;
+    aspect-ratio: 1;
+    max-width: 340px;
+    margin: 0 auto;
+  }
+  .pad button {
+    background: var(--panel-2);
+    border-radius: 18px;
+    font-size: 34px;
+    display: grid;
+    place-items: center;
+  }
+  .pad .up { grid-area: 1 / 2; }
+  .pad .left { grid-area: 2 / 1; }
+  .pad .stop { grid-area: 2 / 2; background: #3a2630; font-size: 15px; font-weight: 700; color: #ffb3b3; }
+  .pad .right { grid-area: 2 / 3; }
+  .pad .down { grid-area: 3 / 2; }
+  button.active { background: var(--accent) !important; color: var(--accent-ink) !important; }
+
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .big {
+    flex: 1 1 120px;
+    min-height: 64px;
+    background: var(--panel-2);
+    border-radius: 12px;
+    padding: 8px 10px;
+    font-weight: 600;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+  }
+  .big small { font-weight: 400; color: var(--muted); font-size: 12px; }
+  .big.active small { color: var(--accent-ink); }
+
+  .swatch {
+    width: 52px; height: 52px; border-radius: 50%;
+    border: 3px solid rgba(255,255,255,.15);
+  }
+  .chip {
+    background: var(--panel-2);
+    border-radius: 999px;
+    padding: 10px 14px;
+    font-size: 15px;
+  }
+
+  .piano { display: flex; gap: 4px; }
+  .piano button {
+    flex: 1;
+    min-height: 90px;
+    background: #f4f4f4;
+    color: #333;
+    border-radius: 0 0 8px 8px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 6px;
+    font-weight: 600;
+    font-size: 14px;
+  }
+  .piano.sharp button {
+    min-height: 60px;
+    background: #222;
+    color: #ddd;
+  }
+  .piano + .piano { margin-top: 6px; }
+
+  #log {
+    font: 12px ui-monospace, Consolas, monospace;
+    color: var(--muted);
+    min-height: 1.4em;
+    word-break: break-all;
+  }
+  #unsupported {
+    display: none;
+    margin: 12px;
+    padding: 14px;
+    border-radius: var(--radius);
+    background: #4a2a2a;
+    color: #ffd6d6;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Running:bit</h1>
+  <select id="robot" aria-label="Robot"></select>
+  <button id="connect">Připojit</button>
+  <span id="status">Nepřipojeno</span>
+</header>
+
+<div id="unsupported">
+  Tento prohlížeč neumí Bluetooth. Otevři stránku v <b>Chrome</b> na Androidu
+  (nebo v Chrome či Edge na počítači). Na iPhonu to nejde.
+</div>
+
+<main>
+  <section class="card" id="drive-card">
+    <h2>Jízda</h2>
+    <div class="pad">
+      <button class="up" data-drive="A" aria-label="Dopředu">▲</button>
+      <button class="left" data-drive="C" aria-label="Doleva">◀</button>
+      <button class="stop" data-send="0">STOP</button>
+      <button class="right" data-drive="D" aria-label="Doprava">▶</button>
+      <button class="down" data-drive="B" aria-label="Dozadu">▼</button>
+    </div>
+    <p class="note">Robot jede, dokud držíš šipku.</p>
+  </section>
+
+  <section class="card">
+    <h2 id="actions-title">Robot</h2>
+    <div class="row" id="actions"></div>
+    <p class="note" id="actions-note"></p>
+  </section>
+
+  <section class="card">
+    <h2>Světla</h2>
+    <div class="row" id="colors"></div>
+    <div class="row" style="margin-top:10px" id="effects"></div>
+  </section>
+
+  <section class="card">
+    <h2>Obrázek na displeji</h2>
+    <div class="row" id="icons"></div>
+  </section>
+
+  <section class="card">
+    <h2>Klavír</h2>
+    <div class="piano" id="piano"></div>
+    <div class="piano sharp" id="piano-high"></div>
+    <p class="note">Pozor: klávesy 1–4 u některých robotů zároveň hýbou servem.</p>
+  </section>
+
+  <section class="card">
+    <h2>Poslední příkaz</h2>
+    <div id="log">–</div>
+  </section>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>

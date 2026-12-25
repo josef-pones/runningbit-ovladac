@@ -1,0 +1,324 @@
+"use strict";
+
+// Commands understood by Yahboom's "Bluetooth APP control" hex files for Running:bit.
+// Each command is sent over the micro:bit Bluetooth UART service, terminated by "#".
+
+const UART_SERVICE = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
+// On the micro:bit, 6E400003 is the characteristic the phone writes to (micro:bit RX).
+const UART_RX = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
+
+// Robot-specific meaning of keys 1-4 (taken from each robot's hex file).
+// hold: the robot moves a little on every command, so the key repeats while held.
+const ROBOTS = {
+  car: {
+    name: "A · Autíčko (Pretty car)",
+    actions: [
+      { code: "1", label: "Servo", sub: "0°" },
+      { code: "2", label: "Servo", sub: "60°" },
+    ],
+  },
+  clip: {
+    name: "B · Robot s klepetem",
+    actions: [
+      { code: "1", label: "Klepeto", sub: "0°" },
+      { code: "2", label: "Klepeto", sub: "60°" },
+    ],
+  },
+  carrier: {
+    name: "C · Nosič s lopatou",
+    actions: [
+      { code: "1", label: "Lopata", sub: "60°" },
+      { code: "2", label: "Lopata", sub: "120°" },
+      { code: "3", label: "Lopata", sub: "180°" },
+    ],
+  },
+  remover: {
+    name: "D · Stěhovák s plošinou",
+    actions: [
+      { code: "1", label: "Plošina −", sub: "drž", hold: true },
+      { code: "2", label: "Plošina +", sub: "drž", hold: true },
+      { code: "3", label: "Plošina", sub: "až na kraj −" },
+      { code: "4", label: "Plošina", sub: "až na kraj +" },
+    ],
+    note: "„Drž“ posouvá plošinu po kouscích, dokud tlačítko držíš.",
+  },
+  shooter: {
+    name: "E · Střelec",
+    actions: [
+      { code: "1", label: "Hodit", sub: "135°" },
+      { code: "2", label: "Nabít", sub: "105°" },
+    ],
+  },
+};
+
+const COLORS = [
+  { code: "G", color: "#ff3030", name: "červená" },
+  { code: "H", color: "#30d050", name: "zelená" },
+  { code: "I", color: "#3070ff", name: "modrá" },
+  { code: "J", color: "#ffd400", name: "žlutá" },
+  { code: "K", color: "#4b2bd1", name: "indigo" },
+  { code: "L", color: "#c040ff", name: "fialová" },
+  { code: "M", color: "#000000", name: "zhasnout" },
+];
+
+const EFFECTS = [
+  { code: "N", label: "Běžící světlo" },
+  { code: "P", label: "Kolotoč barev" },
+  { code: "Q", label: "Dýchání" },
+  { code: "R", label: "Náhodná barva" },
+  { code: "W", label: "Vypnout efekt" },
+];
+
+const ICONS = [
+  { code: "S", label: "🏠 Domeček" },
+  { code: "T", label: "😠 Zlobivý" },
+  { code: "U", label: "🎵 Nota" },
+  { code: "V", label: "🙂 Úsměv" },
+];
+
+const NOTES = [
+  { code: "1", label: "C" }, { code: "2", label: "D" }, { code: "3", label: "E" },
+  { code: "4", label: "F" }, { code: "5", label: "G" }, { code: "6", label: "A" },
+  { code: "7", label: "H" }, { code: "8", label: "C" },
+];
+const HIGH_NOTES = [
+  { code: "B1", label: "C#" }, { code: "B2", label: "D#" }, { code: "B3", label: "F#" },
+  { code: "B4", label: "G#" }, { code: "B5", label: "A#" },
+];
+
+// A tone blocks the micro:bit for about half a second, so held keys repeat no faster.
+const HOLD_REPEAT_MS = 550;
+
+const $ = (sel) => document.querySelector(sel);
+const statusEl = $("#status");
+const connectBtn = $("#connect");
+const logEl = $("#log");
+
+let device = null;
+let rxChar = null;
+let writeChain = Promise.resolve();
+let pending = 0;
+let wakeLock = null;
+
+// ---------- Bluetooth ----------
+
+function setStatus(text, cls) {
+  statusEl.textContent = text;
+  statusEl.className = cls || "";
+}
+
+async function connect() {
+  if (!navigator.bluetooth) return;
+  try {
+    setStatus("Hledám…", "busy");
+    device = await navigator.bluetooth.requestDevice({
+      filters: [{ namePrefix: "BBC micro:bit" }],
+      optionalServices: [UART_SERVICE],
+    });
+    device.addEventListener("gattserverdisconnected", onDisconnected);
+    await openGatt();
+  } catch (err) {
+    console.error(err);
+    if (err && err.name === "NotFoundError") {
+      setStatus("Nepřipojeno");
+    } else {
+      setStatus("Chyba: " + (err && err.message ? err.message : err), "");
+    }
+    rxChar = null;
+    updateConnectButton();
+  }
+}
+
+async function openGatt() {
+  setStatus("Připojuji…", "busy");
+  const server = await device.gatt.connect();
+  const service = await server.getPrimaryService(UART_SERVICE);
+  try {
+    rxChar = await service.getCharacteristic(UART_RX);
+  } catch (e) {
+    // Fall back to whichever UART characteristic accepts writes.
+    const chars = await service.getCharacteristics();
+    rxChar = chars.find((c) => c.properties.write || c.properties.writeWithoutResponse) || null;
+  }
+  if (!rxChar) throw new Error("micro:bit nemá Bluetooth UART. Nahrál jsi správný hex?");
+  setStatus("Připojeno: " + (device.name || "micro:bit"), "on");
+  updateConnectButton();
+  requestWakeLock();
+}
+
+function onDisconnected() {
+  rxChar = null;
+  writeChain = Promise.resolve();
+  pending = 0;
+  setStatus("Odpojeno");
+  updateConnectButton();
+  releaseWakeLock();
+}
+
+function disconnect() {
+  if (device && device.gatt.connected) device.gatt.disconnect();
+}
+
+function updateConnectButton() {
+  const on = !!rxChar;
+  connectBtn.textContent = on ? "Odpojit" : (device ? "Znovu připojit" : "Připojit");
+  connectBtn.classList.toggle("connected", on);
+}
+
+connectBtn.addEventListener("click", async () => {
+  if (rxChar) {
+    disconnect();
+  } else if (device && !device.gatt.connected) {
+    try { await openGatt(); } catch (e) { console.error(e); await connect(); }
+  } else {
+    await connect();
+  }
+});
+
+const encoder = new TextEncoder();
+
+function send(code) {
+  logEl.textContent = code + "#" + (rxChar ? "" : "  (nepřipojeno)");
+  if (!rxChar) return;
+  // Drop repeated commands if the link falls behind, so the robot does not keep moving.
+  if (pending > 3) return;
+  const data = encoder.encode(code + "#");
+  pending++;
+  writeChain = writeChain
+    .then(() => {
+      if (!rxChar) return;
+      return rxChar.properties.writeWithoutResponse && !rxChar.properties.write
+        ? rxChar.writeValueWithoutResponse(data)
+        : rxChar.writeValue(data);
+    })
+    .catch((err) => console.error("write failed", err))
+    .finally(() => { pending--; });
+}
+
+// ---------- Screen stays on while driving ----------
+
+async function requestWakeLock() {
+  try {
+    if ("wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen");
+  } catch (e) { /* not important */ }
+}
+function releaseWakeLock() {
+  if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && rxChar) requestWakeLock();
+  if (document.visibilityState === "hidden") stopDriving();
+});
+
+// ---------- Buttons ----------
+
+// Press-and-hold driving: send direction on press, "0" (stop) on release.
+const heldDrive = []; // stack of {id, code, el}
+
+function stopDriving() {
+  while (heldDrive.length) heldDrive.pop().el.classList.remove("active");
+  send("0");
+}
+
+function bindDrive(el) {
+  const code = el.dataset.drive;
+  el.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    el.setPointerCapture(e.pointerId);
+    heldDrive.push({ id: e.pointerId, code, el });
+    el.classList.add("active");
+    send(code);
+  });
+  const release = (e) => {
+    const i = heldDrive.findIndex((h) => h.id === e.pointerId);
+    if (i < 0) return;
+    heldDrive.splice(i, 1);
+    el.classList.remove("active");
+    if (heldDrive.length) send(heldDrive[heldDrive.length - 1].code);
+    else send("0");
+  };
+  el.addEventListener("pointerup", release);
+  el.addEventListener("pointercancel", release);
+  el.addEventListener("lostpointercapture", release);
+}
+
+// Tap buttons: send once. Hold buttons: repeat while pressed.
+function bindTap(el, code, hold) {
+  let timer = null;
+  el.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    el.setPointerCapture(e.pointerId);
+    el.classList.add("active");
+    send(code);
+    if (hold) timer = setInterval(() => send(code), HOLD_REPEAT_MS);
+  });
+  const end = () => {
+    el.classList.remove("active");
+    if (timer) { clearInterval(timer); timer = null; }
+  };
+  el.addEventListener("pointerup", end);
+  el.addEventListener("pointercancel", end);
+  el.addEventListener("lostpointercapture", end);
+}
+
+function makeButton(parent, cls, html, code, hold) {
+  const b = document.createElement("button");
+  b.className = cls;
+  b.innerHTML = html;
+  parent.appendChild(b);
+  bindTap(b, code, hold);
+  return b;
+}
+
+document.querySelectorAll("[data-drive]").forEach(bindDrive);
+document.querySelectorAll("[data-send]").forEach((el) => bindTap(el, el.dataset.send, false));
+document.addEventListener("contextmenu", (e) => e.preventDefault());
+
+// Robot picker and robot-specific actions
+const robotSel = $("#robot");
+for (const [key, r] of Object.entries(ROBOTS)) {
+  const o = document.createElement("option");
+  o.value = key;
+  o.textContent = r.name;
+  robotSel.appendChild(o);
+}
+robotSel.value = localStorage.getItem("robot") in ROBOTS ? localStorage.getItem("robot") : "car";
+
+function renderActions() {
+  const r = ROBOTS[robotSel.value];
+  const box = $("#actions");
+  box.innerHTML = "";
+  $("#actions-title").textContent = r.name.replace(/^. · /, "");
+  for (const a of r.actions) {
+    makeButton(box, "big", `${a.label}<small>${a.sub}</small>`, a.code, !!a.hold);
+  }
+  $("#actions-note").textContent = r.note || "";
+}
+robotSel.addEventListener("change", () => {
+  localStorage.setItem("robot", robotSel.value);
+  renderActions();
+});
+renderActions();
+
+for (const c of COLORS) {
+  const b = makeButton($("#colors"), "swatch", "", c.code, false);
+  b.style.background = c.color;
+  b.title = c.name;
+  b.setAttribute("aria-label", c.name);
+}
+for (const e of EFFECTS) makeButton($("#effects"), "chip", e.label, e.code, false);
+for (const i of ICONS) makeButton($("#icons"), "chip", i.label, i.code, false);
+for (const n of NOTES) makeButton($("#piano"), "", n.label, n.code, false);
+for (const n of HIGH_NOTES) makeButton($("#piano-high"), "", n.label, n.code, false);
+
+// ---------- Startup ----------
+
+if (!navigator.bluetooth) {
+  $("#unsupported").style.display = "block";
+  connectBtn.disabled = true;
+  setStatus("Bluetooth nedostupný");
+}
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
