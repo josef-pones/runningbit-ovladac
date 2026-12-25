@@ -1,0 +1,27 @@
+{
+    "name": "Skilled-remover-Bluetooth-tichy-servo",
+    "description": "Running:bit Bluetooth control, silent servo commands X1-X4",
+    "dependencies": {
+        "core": "*",
+        "microphone": "*",
+        "SuperBit": "github:josef-pones/SuperBit#v2.0.1",
+        "bluetooth": "*"
+    },
+    "files": [
+        "main.blocks",
+        "main.ts",
+        "README.md"
+    ],
+    "preferredEditor": "blocksprj",
+    "yotta": {
+        "config": {
+            "microbit-dal": {
+                "bluetooth": {
+                    "open": 1,
+                    "whitelist": 0,
+                    "security_level": null
+                }
+            }
+        }
+    }
+}

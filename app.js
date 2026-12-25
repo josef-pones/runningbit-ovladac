@@ -7,46 +7,47 @@ const UART_SERVICE = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
 // On the micro:bit, 6E400003 is the characteristic the phone writes to (micro:bit RX).
 const UART_RX = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
 
-// Robot-specific meaning of keys 1-4 (taken from each robot's hex file).
+// Silent servo commands X1-X4 from the modified programs in hex/ (the original
+// Yahboom programs moved the servo on piano keys 1-4 and played a tone with it).
 // hold: the robot moves a little on every command, so the key repeats while held.
 const ROBOTS = {
   car: {
     name: "A · Autíčko (Pretty car)",
     actions: [
-      { code: "1", label: "Servo", sub: "0°" },
-      { code: "2", label: "Servo", sub: "60°" },
+      { code: "X1", label: "Servo", sub: "0°" },
+      { code: "X2", label: "Servo", sub: "60°" },
     ],
   },
   clip: {
     name: "B · Robot s klepetem",
     actions: [
-      { code: "1", label: "Klepeto", sub: "0°" },
-      { code: "2", label: "Klepeto", sub: "60°" },
+      { code: "X1", label: "Klepeto", sub: "0°" },
+      { code: "X2", label: "Klepeto", sub: "60°" },
     ],
   },
   carrier: {
     name: "C · Nosič s lopatou",
     actions: [
-      { code: "1", label: "Lopata", sub: "60°" },
-      { code: "2", label: "Lopata", sub: "120°" },
-      { code: "3", label: "Lopata", sub: "180°" },
+      { code: "X1", label: "Lopata", sub: "60°" },
+      { code: "X2", label: "Lopata", sub: "120°" },
+      { code: "X3", label: "Lopata", sub: "180°" },
     ],
   },
   remover: {
     name: "D · Stěhovák s plošinou",
     actions: [
-      { code: "1", label: "Plošina −", sub: "drž", hold: true },
-      { code: "2", label: "Plošina +", sub: "drž", hold: true },
-      { code: "3", label: "Plošina", sub: "až na kraj −" },
-      { code: "4", label: "Plošina", sub: "až na kraj +" },
+      { code: "X1", label: "Plošina −", sub: "drž", hold: true, repeat: 150 },
+      { code: "X2", label: "Plošina +", sub: "drž", hold: true, repeat: 150 },
+      { code: "X3", label: "Plošina", sub: "až na kraj −" },
+      { code: "X4", label: "Plošina", sub: "až na kraj +" },
     ],
     note: "„Drž“ posouvá plošinu po kouscích, dokud tlačítko držíš.",
   },
   shooter: {
     name: "E · Střelec",
     actions: [
-      { code: "1", label: "Hodit", sub: "135°" },
-      { code: "2", label: "Nabít", sub: "105°" },
+      { code: "X1", label: "Hodit", sub: "135°" },
+      { code: "X2", label: "Nabít", sub: "105°" },
     ],
   },
 };
@@ -303,24 +304,24 @@ function bindDrive(el) {
 }
 
 // Tap buttons: send once. Hold buttons: repeat while pressed.
-function bindTap(el, code, hold) {
+function bindTap(el, code, hold, repeatMs) {
   let timer = null;
   onPress(el, () => {
     el.classList.add("active");
     send(code);
-    if (hold) timer = setInterval(() => send(code), HOLD_REPEAT_MS);
+    if (hold) timer = setInterval(() => send(code, true), repeatMs || HOLD_REPEAT_MS);
   }, () => {
     el.classList.remove("active");
     if (timer) { clearInterval(timer); timer = null; }
   });
 }
 
-function makeButton(parent, cls, html, code, hold) {
+function makeButton(parent, cls, html, code, hold, repeatMs) {
   const b = document.createElement("button");
   b.className = cls;
   b.innerHTML = html;
   parent.appendChild(b);
-  bindTap(b, code, hold);
+  bindTap(b, code, hold, repeatMs);
   return b;
 }
 
@@ -344,7 +345,7 @@ function renderActions() {
   box.innerHTML = "";
   $("#actions-title").textContent = r.name.replace(/^. · /, "");
   for (const a of r.actions) {
-    makeButton(box, "big", `${a.label}<small>${a.sub}</small>`, a.code, !!a.hold);
+    makeButton(box, "big", `${a.label}<small>${a.sub}</small>`, a.code, !!a.hold, a.repeat);
   }
   $("#actions-note").textContent = r.note || "";
 }

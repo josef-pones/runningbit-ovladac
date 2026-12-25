@@ -149,6 +149,7 @@
     width: 52px; height: 52px; border-radius: 50%;
     border: 3px solid rgba(255,255,255,.15);
   }
+  a.chip { color: var(--text); text-decoration: none; }
   .chip {
     background: var(--panel-2);
     border-radius: 999px;
@@ -196,7 +197,7 @@
 </head>
 <body>
 <header>
-  <h1>Running:bit <small style="font-weight:400;color:var(--muted);font-size:12px">v2</small></h1>
+  <h1>Running:bit <small style="font-weight:400;color:var(--muted);font-size:12px">v3</small></h1>
   <select id="robot" aria-label="Robot"></select>
   <button id="connect">Připojit</button>
   <span id="status">Nepřipojeno</span>
@@ -241,7 +242,19 @@
     <h2>Klavír</h2>
     <div class="piano" id="piano"></div>
     <div class="piano sharp" id="piano-high"></div>
-    <p class="note">Pozor: klávesy 1–4 u některých robotů zároveň hýbou servem.</p>
+  </section>
+
+  <section class="card">
+    <h2>Programy pro micro:bit</h2>
+    <p class="note" style="margin-top:0">Tlačítka pro servo fungují jen s upraveným programem, kde servo nehraje tóny.
+      Stáhni hex pro svého robota a přetáhni ho do micro:bitu.</p>
+    <div class="row" style="margin-top:10px">
+      <a class="chip" href="hex/A/Pretty-car.hex" download>A · Autíčko</a>
+      <a class="chip" href="hex/B/Robot-with-clip.hex" download>B · Klepeto</a>
+      <a class="chip" href="hex/C/Proficient-Carrier.hex" download>C · Lopata</a>
+      <a class="chip" href="hex/D/Skilled-remover.hex" download>D · Plošina</a>
+      <a class="chip" href="hex/E/Mobile-shooter.hex" download>E · Střelec</a>
+    </div>
   </section>
 
   <section class="card">
