@@ -279,6 +279,9 @@ function extraIcons () {
         skullBlink = 1
     } else if (uartData == "S" || uartData == "T" || uartData == "U" || uartData == "V") {
         skullBlink = 0
+    } else if (uartData == "Y") {
+        skullBlink = 0
+        basic.clearScreen()
     }
 }
 let skullBlink = 0

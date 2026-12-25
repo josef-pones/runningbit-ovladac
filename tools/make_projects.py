@@ -77,8 +77,8 @@ def servo_control(actions):
 
 
 # "Z" makes a skull blink on the display until another picture (S/T/U/V) is
-# chosen or the phone disconnects. The blinking runs in its own forever loop,
-# so the Bluetooth loop keeps reading commands meanwhile.
+# chosen, "Y" clears the display, or the phone disconnects. The blinking runs
+# in its own forever loop, so the Bluetooth loop keeps reading commands meanwhile.
 SKULL = [
     ". # # # .",
     "# . # . #",
@@ -95,6 +95,9 @@ def extra_icons():
         "        skullBlink = 1",
         '    } else if (uartData == "S" || uartData == "T" || uartData == "U" || uartData == "V") {',
         "        skullBlink = 0",
+        '    } else if (uartData == "Y") {',
+        "        skullBlink = 0",
+        "        basic.clearScreen()",
         "    }",
         "}",
         "let skullBlink = 0",
