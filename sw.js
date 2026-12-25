@@ -1,6 +1,6 @@
 // Network first, so a new version on GitHub Pages shows up right away;
 // the cache only serves the app when the phone is offline.
-const CACHE = "runningbit-v3";
+const CACHE = "runningbit-v4";
 const FILES = ["./", "index.html", "app.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", (e) => {

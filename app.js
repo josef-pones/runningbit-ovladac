@@ -377,3 +377,11 @@ if (!navigator.bluetooth) {
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
 }
+
+// Landscape layout sizes the control cards to the screen below the header.
+const headerEl = document.querySelector("header");
+function updateHeaderHeight() {
+  document.documentElement.style.setProperty("--header-h", headerEl.offsetHeight + "px");
+}
+new ResizeObserver(updateHeaderHeight).observe(headerEl);
+updateHeaderHeight();
