@@ -47,7 +47,9 @@ Projekty používají rozšíření [josef-pones/SuperBit](https://github.com/jo
 Jak se vyrobí:
 
 1. `tools/make_projects.py` vezme programy vytažené z původních hexů a přesune servo na `X1`–`X4`.
-2. `tools/build_hex.sh` je sestaví přes PXT CLI (`npm install pxt && npx pxt target microbit`).
+2. `tools/build_hex.sh` je sestaví přes PXT CLI ve verzi MakeCode 3.0.63, stejné jako původní programy od Yahboomu
+   (návod na přípravu je v hlavičce skriptu). Novější MakeCode (v9) na micro:bitu V2 spadne s chybou 070,
+   když se při připojeném Bluetooth zahraje tón.
 
 ## Soubory
 
