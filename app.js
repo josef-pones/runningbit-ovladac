@@ -46,8 +46,8 @@ const ROBOTS = {
   shooter: {
     name: "E · Střelec",
     actions: [
-      { code: "X1", label: "Hodit", sub: "135°" },
-      { code: "X2", label: "Nabít", sub: "105°" },
+      { code: "X1", label: "Nabít", sub: "135°" },
+      { code: "X2", label: "Hodit", sub: "105°" },
     ],
   },
 };
