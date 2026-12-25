@@ -92,8 +92,10 @@
     main > .card { grid-column: 1 / -1; }
     #drive-card, #actions-card {
       grid-column: auto;
-      height: calc(100dvh - var(--header-h, 60px) - 24px);
-      min-height: 220px;
+      /* svh = screen height while the browser's address bar is visible */
+      height: calc(100vh - var(--header-h, 60px) - 24px);
+      height: calc(100svh - var(--header-h, 60px) - 24px);
+      min-height: 150px;
       display: flex;
       flex-direction: column;
     }
@@ -116,6 +118,25 @@
     }
     #actions .big { min-height: 0; font-size: 20px; }
     #actions-note:empty { display: none; }
+  }
+  /* Phones in landscape: compact header and spacing so the controls fit one screen. */
+  @media (orientation: landscape) and (max-height: 500px) {
+    header { padding: 5px 10px; gap: 8px; }
+    header h1 { font-size: 15px; }
+    select { padding: 5px 8px; font-size: 15px; }
+    #connect { padding: 5px 12px; font-size: 15px; }
+    main { padding: 8px; gap: 8px; }
+    .card { padding: 8px; }
+    #drive-card, #actions-card {
+      height: calc(100vh - var(--header-h, 44px) - 16px);
+      height: calc(100svh - var(--header-h, 44px) - 16px);
+    }
+    #drive-card h2, #actions-card h2 { display: none; }
+    .pad { gap: 6px; }
+    .pad button { font-size: 26px; border-radius: 14px; }
+    #actions { gap: 8px; }
+    #actions .big { font-size: 17px; }
+    #actions-note { font-size: 12px; margin-top: 4px; }
   }
   .card {
     background: var(--panel);
@@ -225,7 +246,7 @@
 </head>
 <body>
 <header>
-  <h1>Running:bit <small style="font-weight:400;color:var(--muted);font-size:12px">v4</small></h1>
+  <h1>Running:bit <small style="font-weight:400;color:var(--muted);font-size:12px">v5</small></h1>
   <select id="robot" aria-label="Robot"></select>
   <button id="connect">Připojit</button>
   <span id="status">Nepřipojeno</span>
