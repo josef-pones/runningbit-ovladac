@@ -75,6 +75,7 @@ const ICONS = [
   { code: "T", label: "😠 Zlobivý" },
   { code: "U", label: "🎵 Nota" },
   { code: "V", label: "🙂 Úsměv" },
+  { code: "Z", label: "💀 Naštvaná lebka" },
 ];
 
 const NOTES = [

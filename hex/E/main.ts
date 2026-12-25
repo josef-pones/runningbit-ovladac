@@ -39,6 +39,7 @@ bluetooth.onBluetoothConnected(function () {
         SevenColorLED()
         music2()
         ModeSelect()
+        extraIcons()
         SevenWaterLED()
     }
 })
@@ -227,5 +228,16 @@ function servoControl () {
         SuperBit.Servo2(SuperBit.enServo.S1, 135)
     } else if (uartData == "X2") {
         SuperBit.Servo2(SuperBit.enServo.S1, 105)
+    }
+}
+function extraIcons () {
+    if (uartData == "Z") {
+        basic.showLeds(`
+            # # . # #
+            # . # . #
+            # # # # #
+            . # . # .
+            . # # # .
+            `)
     }
 }

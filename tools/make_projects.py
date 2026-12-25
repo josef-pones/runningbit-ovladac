@@ -76,6 +76,25 @@ def servo_control(actions):
     return "\n".join(["function servoControl () {"] + if_chain(list(actions.items())) + ["}"])
 
 
+# Extra display pictures added on top of Yahboom's S/T/U/V icons.
+EXTRA_ICONS = {
+    "Z": [  # angry skull
+        "# # . # #",
+        "# . # . #",
+        "# # # # #",
+        ". # . # .",
+        ". # # # .",
+    ],
+}
+
+
+def extra_icons():
+    cases = []
+    for code, rows in EXTRA_ICONS.items():
+        cases.append((code, ["basic.showLeds(`"] + ["    " + r for r in rows] + ["    `)"]))
+    return "\n".join(["function extraIcons () {"] + if_chain(cases) + ["}"])
+
+
 def replace_function(src, name, new):
     m = re.search(rf"^function {name} \(\) \{{\n.*?^\}}\n", src, re.S | re.M)
     if not m:
@@ -95,6 +114,9 @@ def convert(key, src_dir, out_dir):
     src = src.replace("        bluecontrol()\n", "        bluecontrol()\n        servoControl()\n", 1)
     if "servoControl()" not in src:
         raise SystemExit("bluetooth loop not found")
+    src = src.replace("        ModeSelect()\n", "        ModeSelect()\n        extraIcons()\n", 1)
+    if "extraIcons()" not in src:
+        raise SystemExit("ModeSelect call not found")
     if key == "D":
         # music1() sweeps the platform to the end while the last command is "3"/"4";
         # move those sweeps to "X3"/"X4" so the piano keys stay silent for the servo.
@@ -102,7 +124,7 @@ def convert(key, src_dir, out_dir):
         body = m.group(0).replace('uartData == "3"', 'uartData == "X3"').replace('uartData == "4"', 'uartData == "X4"')
         assert 'uartData == "X3"' in body and 'uartData == "X4"' in body
         src = src[:m.start()] + body + src[m.end():]
-    src = src.rstrip("\n") + "\n" + servo_control(actions) + "\n"
+    src = src.rstrip("\n") + "\n" + servo_control(actions) + "\n" + extra_icons() + "\n"
 
     with open(os.path.join(src_dir, "pxt.json"), encoding="utf-8") as f:
         cfg = json.load(f)

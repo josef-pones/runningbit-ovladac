@@ -15,6 +15,9 @@ APP_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="$PXT_DIR/proj"
 # Tells the pxt wrapper which target to use; npm deletes this file on every install.
 echo '{ "targetdir": "pxt-microbit" }' > "$PXT_DIR/node_modules/pxtcli.json"
+# Download extensions through the MakeCode proxy; the anonymous GitHub API limit
+# (60 requests an hour) runs out after a few builds.
+export PXT_FORCE_GITHUB_PROXY=1
 PXT="node $PXT_DIR/node_modules/pxt/cli.js"
 for k in A B C D E; do
   name=$(sed -n 's/.*"name": "\(.*\)-Bluetooth-tichy-servo".*/\1/p' "$APP_DIR/hex/$k/pxt.json")
