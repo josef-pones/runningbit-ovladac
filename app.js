@@ -21,8 +21,8 @@ const ROBOTS = {
   clip: {
     name: "B · Robot s klepetem",
     actions: [
-      { code: "X1", label: "Klepeto", sub: "0°" },
-      { code: "X2", label: "Klepeto", sub: "60°" },
+      { code: "X1", label: "Otevřít", sub: "klepeto 0°" },
+      { code: "X2", label: "Zavřít", sub: "klepeto 60°" },
     ],
   },
   carrier: {
