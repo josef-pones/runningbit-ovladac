@@ -57,8 +57,8 @@ bluetooth.onBluetoothConnected(function () {
         servoControl()
         SevenColorLED()
         music2()
-        ModeSelect()
         extraIcons()
+        ModeSelect()
         SevenWaterLED()
     }
 })
@@ -276,12 +276,29 @@ function servoControl () {
 }
 function extraIcons () {
     if (uartData == "Z") {
-        basic.showLeds(`
-            # # . # #
-            # . # . #
-            # # # # #
-            . # . # .
-            . # # # .
-            `)
+        skullBlink = 1
+    } else if (uartData == "S" || uartData == "T" || uartData == "U" || uartData == "V") {
+        skullBlink = 0
     }
 }
+let skullBlink = 0
+basic.forever(function () {
+    if (skullBlink == 1 && connected == 1) {
+        basic.showLeds(`
+            . # # # .
+            # . # . #
+            # # # # #
+            . # # # .
+            . # # # .
+            `)
+        if (skullBlink == 1 && connected == 1) {
+            basic.clearScreen()
+            basic.pause(300)
+        }
+    } else {
+        if (connected == 0) {
+            skullBlink = 0
+        }
+        basic.pause(50)
+    }
+})

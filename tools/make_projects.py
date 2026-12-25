@@ -76,23 +76,45 @@ def servo_control(actions):
     return "\n".join(["function servoControl () {"] + if_chain(list(actions.items())) + ["}"])
 
 
-# Extra display pictures added on top of Yahboom's S/T/U/V icons.
-EXTRA_ICONS = {
-    "Z": [  # angry skull
-        "# # . # #",
-        "# . # . #",
-        "# # # # #",
-        ". # . # .",
-        ". # # # .",
-    ],
-}
+# "Z" makes a skull blink on the display until another picture (S/T/U/V) is
+# chosen or the phone disconnects. The blinking runs in its own forever loop,
+# so the Bluetooth loop keeps reading commands meanwhile.
+SKULL = [
+    ". # # # .",
+    "# . # . #",
+    "# # # # #",
+    ". # # # .",
+    ". # # # .",
+]
 
 
 def extra_icons():
-    cases = []
-    for code, rows in EXTRA_ICONS.items():
-        cases.append((code, ["basic.showLeds(`"] + ["    " + r for r in rows] + ["    `)"]))
-    return "\n".join(["function extraIcons () {"] + if_chain(cases) + ["}"])
+    return "\n".join([
+        "function extraIcons () {",
+        '    if (uartData == "Z") {',
+        "        skullBlink = 1",
+        '    } else if (uartData == "S" || uartData == "T" || uartData == "U" || uartData == "V") {',
+        "        skullBlink = 0",
+        "    }",
+        "}",
+        "let skullBlink = 0",
+        "basic.forever(function () {",
+        "    if (skullBlink == 1 && connected == 1) {",
+        "        basic.showLeds(`",
+    ] + ["            " + r for r in SKULL] + [
+        "            `)",
+        "        if (skullBlink == 1 && connected == 1) {",
+        "            basic.clearScreen()",
+        "            basic.pause(300)",
+        "        }",
+        "    } else {",
+        "        if (connected == 0) {",
+        "            skullBlink = 0",
+        "        }",
+        "        basic.pause(50)",
+        "    }",
+        "})",
+    ])
 
 
 def replace_function(src, name, new):
@@ -114,7 +136,8 @@ def convert(key, src_dir, out_dir):
     src = src.replace("        bluecontrol()\n", "        bluecontrol()\n        servoControl()\n", 1)
     if "servoControl()" not in src:
         raise SystemExit("bluetooth loop not found")
-    src = src.replace("        ModeSelect()\n", "        ModeSelect()\n        extraIcons()\n", 1)
+    # Before ModeSelect, so blinking stops before ModeSelect draws the new picture.
+    src = src.replace("        ModeSelect()\n", "        extraIcons()\n        ModeSelect()\n", 1)
     if "extraIcons()" not in src:
         raise SystemExit("ModeSelect call not found")
     if key == "D":
