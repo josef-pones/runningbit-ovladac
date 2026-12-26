@@ -34,7 +34,7 @@ Upravené programy v `hex/` mají pro servo tiché příkazy `X1`–`X4` a klav�
 |---|---|---|---|---|
 | A Pretty car | 0° | 60° | – | – |
 | B Robot with clip | 0° | 60° | – | – |
-| C Proficient Carrier | 60° | 120° | 180° | – |
+| C Proficient Carrier | +5° (max 240°) | −5° (min 120°, lopata na zemi) | na 120° | – |
 | D Skilled remover | −5° (min 60°) | +5° (max 240°) | až na 60° | až na 240° |
 | E Mobile shooter | 135° | 105° | – | – |
 

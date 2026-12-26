@@ -40,12 +40,26 @@ D_STEP_UP = [
     "SuperBit.Servo2(SuperBit.enServo.S1, angle2)",
 ]
 
-# Servo actions per robot, taken from the original programs.
+# Robot C shovel: 120° rests on the ground (its start position in the original
+# program); lower angles push the car up, so the shovel steps between 120° and 240°.
+C_STEP = lambda d, limit, cmp: [
+    f"shovelAngle += {d}",
+    f"if (shovelAngle {cmp} {limit}) {{",
+    f"    shovelAngle = {limit}",
+    "}",
+    "SuperBit.Servo2(SuperBit.enServo.S1, shovelAngle)",
+]
+C_GROUND = ["shovelAngle = 120", "SuperBit.Servo2(SuperBit.enServo.S1, shovelAngle)"]
+
+# Global variables the servo actions need, declared after servoControl().
+DECLS = {"C": ["let shovelAngle = 120"]}
+
+# Servo actions per robot, taken from the original programs (robot C reworked, see above).
 # Robot D also sweeps on "X3"/"X4"; its music1() loop handles those.
 ROBOTS = {
     "A": ("Pretty-car", {"X1": servo_set(0), "X2": servo_set(60)}),
     "B": ("Robot-with-clip", {"X1": servo_set(0), "X2": servo_set(60)}),
-    "C": ("Proficient-Carrier", {"X1": servo_set(60), "X2": servo_set(120), "X3": servo_set(180)}),
+    "C": ("Proficient-Carrier", {"X1": C_STEP(5, 240, ">"), "X2": C_STEP(-5, 120, "<"), "X3": C_GROUND}),
     "D": ("Skilled-remover", {"X1": D_STEP_DOWN, "X2": D_STEP_UP}),
     "E": ("Mobile-shooter", {"X1": servo_set(135), "X2": servo_set(105)}),
 }
@@ -150,7 +164,8 @@ def convert(key, src_dir, out_dir):
         body = m.group(0).replace('uartData == "3"', 'uartData == "X3"').replace('uartData == "4"', 'uartData == "X4"')
         assert 'uartData == "X3"' in body and 'uartData == "X4"' in body
         src = src[:m.start()] + body + src[m.end():]
-    src = src.rstrip("\n") + "\n" + servo_control(actions) + "\n" + extra_icons() + "\n"
+    decls = "".join(line + "\n" for line in DECLS.get(key, []))
+    src = src.rstrip("\n") + "\n" + servo_control(actions) + "\n" + decls + extra_icons() + "\n"
 
     with open(os.path.join(src_dir, "pxt.json"), encoding="utf-8") as f:
         cfg = json.load(f)

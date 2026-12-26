@@ -225,13 +225,23 @@ basic.forever(function () {
 })
 function servoControl () {
     if (uartData == "X1") {
-        SuperBit.Servo2(SuperBit.enServo.S1, 60)
+        shovelAngle += 5
+        if (shovelAngle > 240) {
+            shovelAngle = 240
+        }
+        SuperBit.Servo2(SuperBit.enServo.S1, shovelAngle)
     } else if (uartData == "X2") {
-        SuperBit.Servo2(SuperBit.enServo.S1, 120)
+        shovelAngle += -5
+        if (shovelAngle < 120) {
+            shovelAngle = 120
+        }
+        SuperBit.Servo2(SuperBit.enServo.S1, shovelAngle)
     } else if (uartData == "X3") {
-        SuperBit.Servo2(SuperBit.enServo.S1, 180)
+        shovelAngle = 120
+        SuperBit.Servo2(SuperBit.enServo.S1, shovelAngle)
     }
 }
+let shovelAngle = 120
 function extraIcons () {
     if (uartData == "Z") {
         skullBlink = 1

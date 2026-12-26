@@ -28,10 +28,11 @@ const ROBOTS = {
   carrier: {
     name: "C · Nosič s lopatou",
     actions: [
-      { code: "X1", label: "Lopata", sub: "60°" },
-      { code: "X2", label: "Lopata", sub: "120°" },
-      { code: "X3", label: "Lopata", sub: "180°" },
+      { code: "X1", label: "Lopata nahoru", sub: "drž", hold: true, repeat: 150 },
+      { code: "X2", label: "Lopata dolů", sub: "drž", hold: true, repeat: 150 },
+      { code: "X3", label: "Lopata na zem", sub: "výchozí poloha" },
     ],
+    note: "„Drž“ posouvá lopatu po kouscích, dokud tlačítko držíš. Níž než na zem nejde.",
   },
   remover: {
     name: "D · Stěhovák s plošinou",
