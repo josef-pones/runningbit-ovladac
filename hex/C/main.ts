@@ -195,7 +195,7 @@ let m = 0
 let i = 0
 g_RGBMode = 0
 connected = 0
-SuperBit.Servo2(SuperBit.enServo.S1, 120)
+SuperBit.Servo2(SuperBit.enServo.S1, 135)
 bluetooth.startUartService()
 basic.showString("S")
 basic.forever(function () {
@@ -226,22 +226,25 @@ basic.forever(function () {
 function servoControl () {
     if (uartData == "X1") {
         shovelAngle += 5
-        if (shovelAngle > 240) {
-            shovelAngle = 240
+        if (shovelAngle > 265) {
+            shovelAngle = 265
         }
         SuperBit.Servo2(SuperBit.enServo.S1, shovelAngle)
     } else if (uartData == "X2") {
         shovelAngle += -5
-        if (shovelAngle < 120) {
-            shovelAngle = 120
+        if (shovelAngle < 135) {
+            shovelAngle = 135
         }
         SuperBit.Servo2(SuperBit.enServo.S1, shovelAngle)
     } else if (uartData == "X3") {
-        shovelAngle = 120
+        shovelAngle = 135
+        SuperBit.Servo2(SuperBit.enServo.S1, shovelAngle)
+    } else if (uartData == "X4") {
+        shovelAngle = 265
         SuperBit.Servo2(SuperBit.enServo.S1, shovelAngle)
     }
 }
-let shovelAngle = 120
+let shovelAngle = 135
 function extraIcons () {
     if (uartData == "Z") {
         skullBlink = 1

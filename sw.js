@@ -2,7 +2,7 @@
 // the cache only serves the app when the phone is offline.
 // cache: "no-cache" skips the browser's HTTP cache (GitHub Pages allows 10 minutes),
 // which otherwise could pair a new index.html with an old app.js.
-const CACHE = "runningbit-v14";
+const CACHE = "runningbit-v15";
 const FILES = ["./", "index.html", "app.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", (e) => {

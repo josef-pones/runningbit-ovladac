@@ -40,8 +40,9 @@ D_STEP_UP = [
     "SuperBit.Servo2(SuperBit.enServo.S1, angle2)",
 ]
 
-# Robot C shovel: 120° rests on the ground (its start position in the original
-# program); lower angles push the car up, so the shovel steps between 120° and 240°.
+# Robot C shovel, measured on the robot: it touches the ground at 135° (lower
+# angles push the car up) and can rise to 265°. The original program started at 120°.
+C_GROUND_ANGLE, C_TOP_ANGLE = 135, 265
 C_STEP = lambda d, limit, cmp: [
     f"shovelAngle += {d}",
     f"if (shovelAngle {cmp} {limit}) {{",
@@ -49,17 +50,22 @@ C_STEP = lambda d, limit, cmp: [
     "}",
     "SuperBit.Servo2(SuperBit.enServo.S1, shovelAngle)",
 ]
-C_GROUND = ["shovelAngle = 120", "SuperBit.Servo2(SuperBit.enServo.S1, shovelAngle)"]
+C_SET = lambda a: [f"shovelAngle = {a}", "SuperBit.Servo2(SuperBit.enServo.S1, shovelAngle)"]
 
 # Global variables the servo actions need, declared after servoControl().
-DECLS = {"C": ["let shovelAngle = 120"]}
+DECLS = {"C": [f"let shovelAngle = {C_GROUND_ANGLE}"]}
+# Start positions changed from the original programs: (key, original line, new line).
+START = {"C": ("SuperBit.Servo2(SuperBit.enServo.S1, 120)\nbluetooth.startUartService",
+               f"SuperBit.Servo2(SuperBit.enServo.S1, {C_GROUND_ANGLE})\nbluetooth.startUartService")}
 
 # Servo actions per robot, taken from the original programs (robot C reworked, see above).
 # Robot D also sweeps on "X3"/"X4"; its music1() loop handles those.
 ROBOTS = {
     "A": ("Pretty-car", {"X1": servo_set(0), "X2": servo_set(60)}),
     "B": ("Robot-with-clip", {"X1": servo_set(0), "X2": servo_set(60)}),
-    "C": ("Proficient-Carrier", {"X1": C_STEP(5, 240, ">"), "X2": C_STEP(-5, 120, "<"), "X3": C_GROUND}),
+    "C": ("Proficient-Carrier", {
+        "X1": C_STEP(5, C_TOP_ANGLE, ">"), "X2": C_STEP(-5, C_GROUND_ANGLE, "<"),
+        "X3": C_SET(C_GROUND_ANGLE), "X4": C_SET(C_TOP_ANGLE)}),
     "D": ("Skilled-remover", {"X1": D_STEP_DOWN, "X2": D_STEP_UP}),
     "E": ("Mobile-shooter", {"X1": servo_set(135), "X2": servo_set(105)}),
 }
@@ -164,6 +170,10 @@ def convert(key, src_dir, out_dir):
         body = m.group(0).replace('uartData == "3"', 'uartData == "X3"').replace('uartData == "4"', 'uartData == "X4"')
         assert 'uartData == "X3"' in body and 'uartData == "X4"' in body
         src = src[:m.start()] + body + src[m.end():]
+    if key in START:
+        old, new = START[key]
+        assert src.count(old) == 1, f"start position not found for {key}"
+        src = src.replace(old, new)
     decls = "".join(line + "\n" for line in DECLS.get(key, []))
     src = src.rstrip("\n") + "\n" + servo_control(actions) + "\n" + decls + extra_icons() + "\n"
 

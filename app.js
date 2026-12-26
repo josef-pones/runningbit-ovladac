@@ -30,7 +30,8 @@ const ROBOTS = {
     actions: [
       { code: "X1", label: "Lopata nahoru", sub: "drž", hold: true, repeat: 150 },
       { code: "X2", label: "Lopata dolů", sub: "drž", hold: true, repeat: 150 },
-      { code: "X3", label: "Lopata na zem", sub: "výchozí poloha" },
+      { code: "X4", label: "Úplně nahoru", sub: "lopata" },
+      { code: "X3", label: "Na zem", sub: "lopata" },
     ],
     note: "„Drž“ posouvá lopatu po kouscích, dokud tlačítko držíš. Níž než na zem nejde.",
   },
