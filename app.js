@@ -36,10 +36,10 @@ const ROBOTS = {
   remover: {
     name: "D · Stěhovák s plošinou",
     actions: [
-      { code: "X1", label: "Plošina −", sub: "drž", hold: true, repeat: 150 },
-      { code: "X2", label: "Plošina +", sub: "drž", hold: true, repeat: 150 },
-      { code: "X3", label: "Plošina", sub: "až na kraj −" },
-      { code: "X4", label: "Plošina", sub: "až na kraj +" },
+      { code: "X1", label: "Plošina nahoru", sub: "drž", hold: true, repeat: 150 },
+      { code: "X2", label: "Plošina dolů", sub: "drž", hold: true, repeat: 150 },
+      { code: "X3", label: "Úplně nahoru", sub: "plošina" },
+      { code: "X4", label: "Úplně dolů", sub: "plošina" },
     ],
     note: "„Drž“ posouvá plošinu po kouscích, dokud tlačítko držíš.",
   },
