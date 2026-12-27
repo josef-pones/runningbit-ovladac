@@ -238,6 +238,18 @@ function extraIcons () {
     } else if (uartData == "Y") {
         skullBlink = 0
         basic.clearScreen()
+    } else if (uartData.length == 6 && uartData.charAt(0) == "E") {
+        skullBlink = 0
+        for (let row = 0; row <= 4; row++) {
+            let bits = "0123456789ABCDEFGHIJKLMNOPQRSTUV".indexOf(uartData.charAt(row + 1))
+            for (let col = 0; col <= 4; col++) {
+                if (bits > 0 && (bits & (16 >> col)) != 0) {
+                    led.plot(col, row)
+                } else {
+                    led.unplot(col, row)
+                }
+            }
+        }
     }
 }
 let skullBlink = 0

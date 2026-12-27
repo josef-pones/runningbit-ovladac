@@ -23,6 +23,7 @@ Aplikace posílá přes Bluetooth UART (`6E400001-B5A3-F393-E0A9-E50E24DCCA9E`, 
 | `N` `P` `Q` `R` `W` | efekty: běžící světlo, kolotoč barev, dýchání, náhodná barva, vypnout efekt |
 | `S` `T` `U` `V` | obrázek na displeji: domeček, zlobivý, nota, úsměv |
 | `Y` | zhasnout displej a zastavit blikání lebky (jen upravené hexy) |
+| `E` + 5 znaků | vlastní obrázek 5×5: každý znak je jeden řádek v base32 (`0`–`9`, `A`–`V`), levý sloupec = 16, např. `E0A0HE` je úsměv (jen upravené hexy, v16+) |
 | `Z` | lebka bliká na displeji, dokud nepřijde jiný obrázek nebo se telefon neodpojí (jen upravené hexy) |
 | `1`–`8`, `B1`–`B5` | tóny C4–C5, C#5, D#5, F#5, G#5, A#5 |
 | `X1`–`X4` | servo na S1 bez zvuku (jen upravené hexy), u každého robota jinak, viz níže |

@@ -227,6 +227,39 @@
   }
   .piano + .piano { margin-top: 6px; }
 
+  .draw { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  .led-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    width: min(240px, 70vw);
+    aspect-ratio: 1;
+    padding: 8px;
+    background: #111;
+    border-radius: 12px;
+  }
+  .led-grid button { border-radius: 6px; background: #2a1414; }
+  .led-grid button.on { background: #ff3b30; box-shadow: 0 0 10px #ff3b30; }
+  .draw-tools { display: flex; flex-direction: column; gap: 8px; }
+  .saved { margin-top: 10px; }
+  .saved:empty { display: none; }
+  .pic {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(5, 8px);
+    gap: 2px;
+    padding: 8px;
+    background: #111;
+    border-radius: 8px;
+  }
+  .pic i { width: 8px; height: 8px; border-radius: 2px; background: #2a1414; }
+  .pic i.on { background: #ff3b30; }
+  .pic .del {
+    position: absolute; top: -8px; right: -8px;
+    width: 22px; height: 22px; border-radius: 50%;
+    background: var(--panel-2); color: var(--muted); font-size: 13px; line-height: 22px;
+  }
+
   #log {
     white-space: pre-line;
     font: 12px ui-monospace, Consolas, monospace;
@@ -246,7 +279,7 @@
 </head>
 <body>
 <header>
-  <h1>Running:bit <small style="font-weight:400;color:var(--muted);font-size:12px">v15</small></h1>
+  <h1>Running:bit <small style="font-weight:400;color:var(--muted);font-size:12px">v16</small></h1>
   <select id="robot" aria-label="Robot"></select>
   <button id="connect">Připojit</button>
   <span id="status">Nepřipojeno</span>
@@ -287,6 +320,20 @@
     <div class="row" id="icons"></div>
   </section>
 
+  <section class="card" id="draw-card">
+    <h2>Vlastní obrázek</h2>
+    <div class="draw">
+      <div class="led-grid" id="led-grid" aria-label="Mřížka 5 × 5"></div>
+      <div class="draw-tools">
+        <button class="chip" id="draw-clear">Smazat</button>
+        <button class="chip" id="draw-invert">Obrátit</button>
+        <button class="chip" id="draw-save">Uložit ⭐</button>
+      </div>
+    </div>
+    <div class="row saved" id="saved-pictures"></div>
+    <p class="note">Klepnutím rozsvítíš nebo zhasneš bod, obrázek se hned ukáže na micro:bitu. Uložený obrázek pošleš klepnutím, smažeš přes ×. Potřebuje program z verze v16 nebo novější.</p>
+  </section>
+
   <section class="card">
     <h2>Klavír</h2>
     <div class="piano" id="piano"></div>
@@ -312,6 +359,6 @@
   </section>
 </main>
 
-<script src="app.js?v=15"></script>
+<script src="app.js?v=16"></script>
 </body>
 </html>

@@ -367,6 +367,95 @@ for (const c of COLORS) {
 }
 for (const e of EFFECTS) makeButton($("#effects"), "chip", e.label, e.code, false);
 for (const i of ICONS) makeButton($("#icons"), "chip", i.label, i.code, false);
+
+// ---------- Custom picture ----------
+// Sent as "E" + five base-32 digits, one per row; the left column is the highest bit (16).
+const B32 = "0123456789ABCDEFGHIJKLMNOPQRSTUV";
+const leds = Array.from({ length: 25 }, () => false);
+const ledEls = [];
+let drawTimer = null;
+
+function pictureCode(bits) {
+  let s = "E";
+  for (let r = 0; r < 5; r++) {
+    let v = 0;
+    for (let c = 0; c < 5; c++) if (bits[r * 5 + c]) v |= 16 >> c;
+    s += B32[v];
+  }
+  return s;
+}
+function codeToBits(code) {
+  const bits = [];
+  for (let r = 0; r < 5; r++) {
+    const v = B32.indexOf(code[r + 1]);
+    for (let c = 0; c < 5; c++) bits.push((v & (16 >> c)) !== 0);
+  }
+  return bits;
+}
+// Send the latest picture once the link is free, so quick taps never lose the final state.
+function sendPicture() {
+  clearTimeout(drawTimer);
+  if (rxChar && pending > 0) { drawTimer = setTimeout(sendPicture, 80); return; }
+  send(pictureCode(leds));
+}
+function paint() { leds.forEach((on, i) => ledEls[i].classList.toggle("on", on)); }
+function setPicture(bits) { bits.forEach((b, i) => { leds[i] = b; }); paint(); sendPicture(); }
+
+for (let i = 0; i < 25; i++) {
+  const b = document.createElement("button");
+  b.setAttribute("aria-label", "řádek " + (Math.floor(i / 5) + 1) + ", sloupec " + (i % 5 + 1));
+  $("#led-grid").appendChild(b);
+  ledEls.push(b);
+  onPress(b, () => { leds[i] = !leds[i]; paint(); sendPicture(); }, () => {});
+}
+onPress($("#draw-clear"), () => setPicture(leds.map(() => false)), () => {});
+onPress($("#draw-invert"), () => setPicture(leds.map((b) => !b)), () => {});
+
+function loadSaved() {
+  try { return JSON.parse(localStorage.getItem("pictures")) || []; } catch (e) { return []; }
+}
+function renderSaved() {
+  const box = $("#saved-pictures");
+  box.textContent = "";
+  loadSaved().forEach((code, idx) => {
+    const p = document.createElement("button");
+    p.className = "pic";
+    p.setAttribute("aria-label", "Uložený obrázek " + (idx + 1));
+    for (const on of codeToBits(code)) {
+      const d = document.createElement("i");
+      if (on) d.className = "on";
+      p.appendChild(d);
+    }
+    const del = document.createElement("span");
+    del.className = "del";
+    del.textContent = "×";
+    p.appendChild(del);
+    onPress(p, () => {}, () => {});
+    p.addEventListener("touchend", (e) => pick(e, del, code, idx));
+    p.addEventListener("mouseup", (e) => pick(e, del, code, idx));
+    box.appendChild(p);
+  });
+}
+function pick(e, del, code, idx) {
+  const t = e.changedTouches ? e.changedTouches[0] : e;
+  if (document.elementFromPoint(t.clientX, t.clientY) === del) {
+    const list = loadSaved();
+    list.splice(idx, 1);
+    localStorage.setItem("pictures", JSON.stringify(list));
+    renderSaved();
+  } else {
+    setPicture(codeToBits(code));
+  }
+}
+onPress($("#draw-save"), () => {
+  const code = pictureCode(leds);
+  const list = loadSaved().filter((c) => c !== code);
+  list.unshift(code);
+  localStorage.setItem("pictures", JSON.stringify(list.slice(0, 24)));
+  renderSaved();
+}, () => {});
+paint();
+renderSaved();
 for (const n of NOTES) makeButton($("#piano"), "", n.label, n.code, false);
 for (const n of HIGH_NOTES) makeButton($("#piano-high"), "", n.label, n.code, false);
 
